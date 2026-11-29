@@ -132,7 +132,7 @@ h3{letter-spacing:-.025em;font-weight:700}
 
 /* Alt bilgi */
 .foot{background:var(--ink);color:#fff;padding-top:64px}
-.foot-in{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:40px}
+.foot-in{display:grid;grid-template-columns:1.5fr .9fr .9fr .9fr 1.5fr;gap:32px}
 .foot-brand p{margin-top:16px;color:#ffffffa6;max-width:300px;font-size:15px}
 .foot-col{display:grid;gap:10px;align-content:start;font-size:15px}
 .foot-col h4{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--y);margin-bottom:6px}
@@ -158,6 +158,8 @@ h3{letter-spacing:-.025em;font-weight:700}
   .benefits{grid-template-columns:1fr}
   .foot-in{grid-template-columns:1fr 1fr}
   .foot-brand{grid-column:1/-1}
+  .foot-col[aria-label="İletişim"]{grid-column:1/-1}
+  .nav-cta{white-space:nowrap}
   .sec{padding-block:64px}
 }
 @media(max-width:520px){
