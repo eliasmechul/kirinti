@@ -14,7 +14,7 @@ Türkiye'de restoran, kafe, fırın, manav, market vb. mekânların kapanış ö
 - `PROJE.md`, `sosyal-medya/`, `PLAY/`, `destek-botu/` — gitignore'da; yerel proje/pazarlama notları. Güncel durum için `sosyal-medya/UEBERGABE.md` oku.
 
 ## Kurallar
-- `app/` altında bir dosya değişince `app/sw.js` içindeki `CACHE` sürümünü artır (şu an `kirinti-v48`) ve commit mesajına yaz.
+- `app/` altında bir dosya değişince `app/sw.js` içindeki `CACHE` sürümünü artır (şu an `kirinti-v49`) ve commit mesajına yaz.
 - `service_role` ve iyzico gizli anahtarlarını asla koda koyma; uygulamada yalnızca publishable anahtar olur.
 - Kullanıcıya dönük metinler Türkçe. Marka renkleri: yeşil `#0B4F4A`, krem `#F8F2E8`, mercan `#F26B4E`, sarı `#EDE36B`; yazı: Barlow Condensed (başlık), DM Sans (gövde).
 - Ticari kurallar (komisyon vb.) tek yerde değil: sunucu, panel, açılış sayfası ve SSS birlikte güncellenir (bkz. `git log`).

@@ -161,7 +161,7 @@ function loadBags() {
       else toast('Paketler güncellenemedi');
       return;
     }
-    loaded = true; bags = data; render();
+    loaded = true; bags = data.filter(p => p.businesses && p.businesses.approved !== false); render();
   })().finally(() => { loadingBags = null; });
 }
 async function loadSavedCard() {
@@ -516,7 +516,7 @@ async function syncFavs() {
 sb.auth.onAuthStateChange((_ev, session) => {
   user = session?.user || null;
   renderAuthBars();
-  setTimeout(() => { loadMyOrders(); loadMyBiz(); syncFavs(); tryRedeem(); loadReferral(); }, 0);
+  setTimeout(() => { renderAdmin(); loadMyOrders(); loadMyBiz(); syncFavs(); tryRedeem(); loadReferral(); }, 0);
   if (!user) pending = null;
 });
 // ---------- Arkadaşını davet et ----------
@@ -880,6 +880,45 @@ async function uploadPhoto(file, bizId) {
 
 const DAYS = { all: [1, 2, 3, 4, 5, 6, 7], wd: [1, 2, 3, 4, 5], we: [6, 7] };
 const dayLabel = a => a.length === 7 ? 'Her gün' : a.join() === '1,2,3,4,5' ? 'Hafta içi' : a.join() === '6,7' ? 'Hafta sonu' : a.map(d => 'PztSalÇarPerCumCmtPaz'.slice((d - 1) * 3, d * 3)).join(' ');
+// ---------- Bildirimler (web push) ----------
+const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const pushBtn = () => !pushSupported() ? '' : Notification.permission === 'granted'
+  ? '<button class="btn small sec" data-push type="button">Bildirimler açık ✓ (yenile)</button>'
+  : '<button class="btn small" data-push type="button">🔔 Bildirimleri aç</button>';
+async function enablePush() {
+  const T = window.T || String;
+  try {
+    if (await Notification.requestPermission() !== 'granted') return toast(T('Bildirim izni verilmedi. Telefon ayarlarından açabilirsin.'));
+    const { key } = await (await fetch(`${SUPABASE_URL}/functions/v1/notify`)).json();
+    const reg = await navigator.serviceWorker.ready;
+    const raw = atob(key.replace(/-/g, '+').replace(/_/g, '/'));
+    const s = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, c => c.charCodeAt(0)) });
+    const j = s.toJSON();
+    const { error } = await sb.rpc('save_push_subscription', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+    if (error) throw error;
+    toast(T('Bildirimler açıldı')); renderBiz();
+  } catch { toast(T('Bildirimler bu cihazda açılamadı')); }
+}
+
+// ---------- Yönetici paneli (yalnızca yöneticilere görünür) ----------
+async function renderAdmin() {
+  let box = $('#adminBox');
+  const { data } = user ? await sb.rpc('is_admin') : { data: false };
+  if (!data) { box?.remove(); return; }
+  const { data: o, error } = await sb.rpc('admin_overview');
+  if (error) return;
+  box = $('#adminBox');
+  if (!box) { $('#bizBox').insertAdjacentHTML('beforebegin', '<details class="bizbox" id="adminBox"></details>'); box = $('#adminBox'); }
+  box.innerHTML = `<summary>Yönetici <small>${o.pending.length} işletme onay bekliyor</small></summary>
+    <div>${pushBtn()}
+    <h3 class="sub">Onay bekleyen işletmeler</h3>
+    ${o.pending.map(b => `<div class="order"><b>${esc(b.name)}</b><span class="muted">${esc(b.type)} · ${esc(b.address || 'adres yok')} · ${esc(b.email || '')}</span><div><button class="btn small" data-approve="${b.id}" type="button">Onayla</button></div></div>`).join('') || '<p class="muted">Bekleyen yok.</p>'}
+    <h3 class="sub">Başvurular</h3>
+    ${o.applications.map(x => `<div class="order"><b>${esc(x.business_name)}</b><span class="muted">${esc(x.contact || '')} · ${esc(x.email || '')}</span></div>`).join('') || '<p class="muted">Başvuru yok.</p>'}
+    <h3 class="sub">Mekânda ödeme: tahsil edilecek komisyon</h3>
+    ${o.cash.map(c => `<div class="order"><b>${esc(c.name)} · ${money(c.commission)} ₺</b><span class="muted">${esc(c.month)} · ${c.orders} sipariş · satış ${money(c.total)} ₺</span></div>`).join('') || '<p class="muted">Tahsil edilecek komisyon yok.</p>'}</div>`;
+}
+
 async function renderBiz() {
   const root = $('#bizRoot');
   if (!user) return root.innerHTML = '<p class="muted">İşletme paneli için giriş yap.</p>';
@@ -898,7 +937,7 @@ async function renderBiz() {
       const f = Object.fromEntries(new FormData(e.target)), c = bizPos || me;
       const { error } = await sb.from('businesses').insert({ owner_id: user.id, name: f.name, type: f.type, address: f.address, lat: c[0], lng: c[1] });
       if (error) return toast(error.message);
-      toast('İşletme kaydedildi'); await loadMyBiz(); loadBags();
+      toast('İşletme kaydedildi, onay bekliyor'); await loadMyBiz(); loadBags(); renderAdmin();
     };
     return;
   }
@@ -922,6 +961,8 @@ async function renderBiz() {
   const tile = (v, l) => `<div><b>${v}</b><small>${l}</small></div>`;
   const live = (ords || []).filter(o => o.status === 'bekliyor'), past = (ords || []).filter(o => o.status !== 'bekliyor');
   root.innerHTML = `<p><b>${esc(myBiz.name)}</b> <span class="muted">· ${esc(myBiz.address)}</span></p>
+    ${myBiz.approved === false ? '<p class="order"><b>Onay bekliyor ⏳</b><span class="muted">Paketlerini şimdiden hazırlayabilirsin. Onayladığımızda müşterilere görünür.</span></p>' : ''}
+    <p>${pushBtn()}</p>
     <div class="stats">${tile(t.today_orders ?? 0, 'bugün sipariş')}${tile(t.today_delivered ?? 0, 'bugün teslim')}${tile(money(t.today_revenue ?? 0) + ' ₺', 'bugünkü kazanç')}${tile(t.total_meals ?? 0, 'kurtarılan öğün')}${tile(t.avg_rating ? '★ ' + String(t.avg_rating).replace('.', ',') : '–', (t.reviews ?? 0) + ' yorum')}${tile(t.no_shows ?? 0, 'gelmeyen')}</div>
     <p class="muted" style="margin-top:8px">${commNote}</p>
     ${pay ? `<h3 class="sub">Hakediş ve ödeme</h3>
@@ -1036,6 +1077,13 @@ document.addEventListener('click', async e => {
   if (c) return openBag(c.dataset.id);
   if (t.closest('[data-fclear]')) { F = { ...F0 }; bq = ''; $('#q').value = ''; saveF(); return renderBrowse(); }
   if (t.closest('[data-shareref]')) return shareRef();
+  if (t.closest('[data-push]')) return enablePush();
+  const apr = t.closest('[data-approve]');
+  if (apr) {
+    const { error } = await sb.rpc('approve_business', { p_id: apr.dataset.approve });
+    if (error) return toast(error.message);
+    toast('İşletme onaylandı'); renderAdmin(); return loadBags();
+  }
   const lg = t.closest('[data-lang]'); if (lg) return window.setKirintiLang && window.setKirintiLang(lg.dataset.lang);
   const go = t.closest('[data-go]'); if (go) return setTab(go.dataset.go);
   if (t.closest('[data-help]')) return showHelp();
@@ -1092,3 +1140,4 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
 setInterval(() => { if (!document.hidden) loadBags(); }, 120000);
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 handlePayReturn();
+if (location.hash === '#isletme') { setTab('profil'); $('#bizBox').open = true; }

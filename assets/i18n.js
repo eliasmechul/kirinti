@@ -121,6 +121,7 @@
     // ---- İşletme paneli
     'İşletmeni kaydet': 'Register your business', 'İşletme adı': 'Business name', 'Restoran / Lokanta': 'Restaurant', 'Fırın / Pastane': 'Bakery / Pastry shop',
     'Konumumu kullan': 'Use my location', 'Konum alındı ✓': 'Location received ✓', 'İşletme kaydedildi': 'Business saved',
+    'İşletme kaydedildi, onay bekliyor': 'Business saved, waiting for approval', 'Onay bekliyor ⏳': 'Waiting for approval ⏳', 'Paketlerini şimdiden hazırlayabilirsin. Onayladığımızda müşterilere görünür.': 'You can prepare your bags now. Customers will see them once we approve you.', '🔔 Bildirimleri aç': '🔔 Turn on notifications', 'Bildirimler açık ✓ (yenile)': 'Notifications on ✓ (refresh)', 'Bildirimler açıldı': 'Notifications turned on', 'Bildirimler bu cihazda açılamadı': 'Could not turn on notifications on this device', 'Bildirim izni verilmedi. Telefon ayarlarından açabilirsin.': 'Permission denied. You can enable it in your phone settings.',
     'bugün sipariş': 'orders today', 'bugün teslim': 'collected today', 'bugünkü kazanç': 'today’s earnings', 'kurtarılan öğün': 'meals rescued',
     'gelmeyen': 'no-shows', 'Kazanç, %30 komisyon düşüldükten sonraki tutardır (ödeme henüz simüle).': 'Earnings are shown after the 30% commission (payment is still simulated).',
     'Yeni sürpriz paket': 'New surprise bag', 'Paket adı': 'Bag name', 'Paket adı (örn. Akşam Yemeği Paketi)': 'Bag name (e.g. Dinner Bag)',
